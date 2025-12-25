@@ -134,6 +134,8 @@ class SpeechKitClient:
             value = obj.get("text")
             if isinstance(value, str):
                 return value
+            elif isinstance(value, list):
+                return '\n'.join(value)
         except Exception:
             pass
     
