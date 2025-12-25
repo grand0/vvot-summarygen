@@ -9,7 +9,7 @@ terraform apply
 
 ## Архитектура
 
-<img width="400" src="docs/schema.png" alt="Схема (docs/schema.png)">
+<img src="docs/schema.png" alt="Схема (docs/schema.png)">
 
 ### Используемые ресурсы:
 - API Gateway
