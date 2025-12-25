@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tasks</title>
+  <style>
+    :root {
+      --bg: #000;
+      --fg: #fff;
+      --muted: #aaa;
+      --border: #333;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      padding: 32px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.5px;
+    }
+
+    header a, header button {
+      background: none;
+      color: var(--fg);
+      border: 1px solid var(--fg);
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    header button:hover,
+    header a:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .tasks {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 20px;
+    }
+
+    .task {
+      border: 1px solid var(--border);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title {
+      font-weight: 600;
+      font-size: 16px;
+      word-break: break-word;
+    }
+
+    .status {
+      font-size: 11px;
+      letter-spacing: 1px;
+      padding: 2px 6px;
+      border: 1px solid var(--fg);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .status.queued {
+      opacity: 0.6;
+    }
+
+    .status.processing {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .status.done {
+      border-style: solid;
+      font-weight: bold;
+    }
+
+    .status.error {
+      border-style: dashed;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: grid;
+      gap: 4px;
+    }
+
+    .meta span {
+      color: var(--fg);
+    }
+
+    .url {
+      font-size: 12px;
+      word-break: break-all;
+      color: var(--muted);
+    }
+
+    .error-box {
+      border: 1px dashed var(--fg);
+      padding: 8px;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+
+    .actions {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .actions a {
+      font-size: 13px;
+      color: var(--fg);
+      border: 1px solid var(--fg);
+      padding: 6px 10px;
+      text-decoration: none;
+    }
+
+    .actions a:hover {
+      background: var(--fg);
+      color: var(--bg);
+    }
+
+    .id {
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    footer {
+      margin-top: 32px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    
+    #loaderror {
+    	text-align: center;
+    	display: block;
+    	margin: 32px 0px;
+    	color: red;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Task Queue</h1>
+    <div>
+      <a href="/">New task</a>
+      <button onclick="loadTasks()">Refresh</button>
+    </div>
+  </header>
+
+  <span class="loaderror" style="display: none">Couldn't load tasks. Try refreshing the page.</span>
+  
+  <section class="tasks" id="tasks"></section>
+
+  <footer>
+    Auto-refresh every 5 seconds
+  </footer>
+
+  <script>
+    const BASE_URL = "{{BASE_URL}}";
+    const container = document.getElementById("tasks");
+
+    function statusClass(status) {
+      return "status " + status;
+    }
+
+    async function loadTasks() {
+      try {
+        const res = await fetch(BASE_URL + "/tasks");
+        if (!res.ok) throw new Error();
+
+        const tasks = await res.json();
+        tasks.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        container.innerHTML = "";
+
+        tasks.forEach(t => {
+          const el = document.createElement("div");
+          el.className = "task";
+
+          el.innerHTML = `
+            <div class="task-header">
+              <div class="title">${t.title}</div>
+              <div class="${statusClass(t.status)}">${t.status}</div>
+            </div>
+
+            <div class="meta">
+              <div>ID: <span class="id">${t.id}</span></div>
+              <div>Created at: <span>${new Date(t.created_at).toLocaleString()}</span></div>
+            </div>
+
+            <div class="url">
+              Source: <a href="${t.yadisk_url}">${t.yadisk_url}</a>
+            </div>
+
+            ${
+              t.status === "error"
+                ? `<div class="error-box">${t.error}</div>`
+                : ""
+            }
+
+            <div class="actions">
+              ${
+                t.status === "done"
+                  ? `<a href="${BASE_URL}/doc/${t.id}">Download PDF</a>`
+                  : `<span></span>`
+              }
+            </div>
+          `;
+
+          container.appendChild(el);
+        });
+        
+        document.getElementById("loaderror").style.display = 'none' 
+      } catch {
+        document.getElementById("loaderror").style.display = 'block' 
+      }
+    }
+
+    loadTasks();
+    setInterval(loadTasks, 5000);
+  </script>
+</body>
+</html>

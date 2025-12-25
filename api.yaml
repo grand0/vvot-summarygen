@@ -1,0 +1,54 @@
+openapi: 3.0.0
+info:
+  title: Summary Generator API
+  version: 1.0.0
+
+x-yc-apigateway:
+  variables:
+    service_account_id:
+      default: ""
+    function_id:
+      default: ""
+    database_url:
+      default: ""
+    table_name:
+      default: ""
+    bucket:
+      default: ""
+
+  cors:
+    origin: '*'
+    methods: '*'
+    allowedHeaders: '*'
+
+paths:
+  /create:
+    post:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${var.function_id}
+        service_account_id: ${var.service_account_id}
+  
+  /tasks:
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_ydb
+        action: Scan
+        database: ${var.database_url}
+        table_name: ${var.table_name}
+        service_account_id: ${var.service_account_id}
+  
+  /doc/{key}:
+    get:
+      parameters:
+        - name: key
+          in: path
+          required: true
+          description: Document key
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: ${var.bucket}
+        object: "{key}"
+        service_account_id: ${var.service_account_id}
